@@ -22,7 +22,18 @@ export function CustomerLoginPage() {
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState(0);
   const [devOtpPreview, setDevOtpPreview] = useState('');
+  const [authConfig, setAuthConfig] = useState({ otpSandboxEnabled: true, googleSandboxEnabled: false });
   const otpRefs = useRef([]);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest('/api/public/auth-config')
+      .then((res) => {
+        if (active && res?.data) setAuthConfig(res.data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (user?.role === 'customer') {
@@ -261,7 +272,18 @@ export function CustomerLoginPage() {
 
           {tab === 'otp' && (
             <div>
-              {!otpSent ? (
+              {!authConfig.otpSandboxEnabled ? (
+                <div className="alert-box info" style={{ display: 'grid', gap: 10 }}>
+                  <div>
+                    <strong>OTP Delivery Not Configured in Production:</strong> SMS/Email OTP gateway keys are not active on this environment. Please use <strong>Password Login</strong>, <strong>Auto-Fill Demo Customer</strong>, or <strong>Create Account</strong>.
+                  </div>
+                  <div>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => setTab('login')}>
+                      Switch to Password Login
+                    </button>
+                  </div>
+                </div>
+              ) : !otpSent ? (
                 <form onSubmit={handleRequestOtp} style={{ display: 'grid', gap: 14 }}>
                   <div className="form-group">
                     <label htmlFor="cust-otp-id" className="form-label">Registered Email or 10-Digit Mobile</label>
@@ -387,16 +409,20 @@ export function CustomerLoginPage() {
             </form>
           )}
 
-          <div style={{ margin: '20px 0 12px', display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 12.5 }}>
-            <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
-            <span>OR CONTINUE WITH</span>
-            <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
-          </div>
+          {authConfig.googleSandboxEnabled && (
+            <>
+              <div style={{ margin: '20px 0 12px', display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: 12.5 }}>
+                <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+                <span>OR CONTINUE WITH</span>
+                <div style={{ flex: 1, height: 1, background: 'var(--border-subtle)' }} />
+              </div>
 
-          <button type="button" className="btn btn-outline" style={{ width: '100%' }} onClick={handleGoogleFallback} disabled={busy}>
-            <span style={{ fontWeight: 800, color: '#ea4335' }}>G</span>
-            <span>Continue with Google Sandbox (Demo)</span>
-          </button>
+              <button type="button" className="btn btn-outline" style={{ width: '100%' }} onClick={handleGoogleFallback} disabled={busy}>
+                <span style={{ fontWeight: 800, color: '#ea4335' }}>G</span>
+                <span>Continue with Google Sandbox (Demo)</span>
+              </button>
+            </>
+          )}
 
           <div style={{ marginTop: 18, fontSize: 13, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
             <Link to="/agent-login" style={{ color: 'var(--cobalt-700)', fontWeight: 600 }}>Channel Partner Login →</Link>

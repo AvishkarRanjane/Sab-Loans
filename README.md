@@ -1,14 +1,21 @@
 # SAB Loanss — Smart Credit Comparison, Application & Partner Platform
 
 <p align="center">
+  <a href="https://sab-loans.vercel.app">
+    <img src="https://img.shields.io/badge/Vercel-Live%20Demo-black?style=for-the-badge&logo=vercel" alt="Live Demo" />
+  </a>
+  <a href="https://github.com/AvishkarRanjane/Sab-Loans">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub Repo" />
+  </a>
   <img src="https://img.shields.io/badge/Node.js-24%2B-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js 24+" />
   <img src="https://img.shields.io/badge/Express-4.x-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express.js" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6" />
   <img src="https://img.shields.io/badge/SQLite%20%2F%20Turso-libSQL-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite / Turso" />
-  <img src="https://img.shields.io/badge/Vercel-Ready-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
 </p>
 
+> 🌐 **Live Production URL**: [https://sab-loans.vercel.app](https://sab-loans.vercel.app)
+>
 > **SAB Loanss** is a full-stack digital loan comparison, eligibility estimation, application tracking, and DSA Channel Partner operations platform built with a clean decoupled **React + Vite (`frontend/`)** client and **Node.js + Express (`backend/`)** API.
 
 ---

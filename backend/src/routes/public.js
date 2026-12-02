@@ -1,4 +1,5 @@
 const express = require('express');
+const env = require('../config/env');
 const { getDb } = require('../db/database');
 const { asyncHandler } = require('../utils/asyncHandler');
 const { calculateEmi, amortizationToCsv } = require('../utils/emi');
@@ -27,6 +28,18 @@ function safeJsonParse(str, fallback) {
 }
 
 const router = express.Router();
+
+// GET /api/public/auth-config
+router.get('/auth-config', (_req, res) => {
+  return res.json({
+    success: true,
+    data: {
+      otpSandboxEnabled: env.ALLOW_DEMO_OTP_PREVIEW,
+      googleSandboxEnabled: !env.isProd && env.ALLOW_DEMO_OTP_PREVIEW,
+      googleClientConfigured: Boolean(env.GOOGLE_CLIENT_ID),
+    },
+  });
+});
 
 // GET /api/public/home-data
 router.get(
