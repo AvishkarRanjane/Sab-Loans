@@ -28,17 +28,22 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     `);
   }
 
-  // 1. Seed Users (Customer, Agents, Agent Admin, Content Admin)
-  const insertUser = db.prepare(`
-    INSERT INTO users (name, email, phone, password_hash, role, status, credit_score, pan_number, monthly_income, employment_type, city)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+  // 1. Seed Users (Customer, Agents, Agent Admin, Content Admin) idempotently
+  const upsertUser = forceReset
+    ? db.prepare(`
+        INSERT INTO users (name, email, phone, password_hash, role, status, credit_score, pan_number, monthly_income, employment_type, city)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `)
+    : db.prepare(`
+        INSERT OR IGNORE INTO users (name, email, phone, password_hash, role, status, credit_score, pan_number, monthly_income, employment_type, city)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
 
   const customerHash = bcrypt.hashSync('Customer@123', 10);
   const agentHash = bcrypt.hashSync('Agent@123', 10);
   const adminHash = bcrypt.hashSync('Admin@123', 10);
 
-  const customerRes = await insertUser.run(
+  await upsertUser.run(
     'Riya Sharma',
     'customer@sabloanss.in',
     '9820411223',
@@ -51,9 +56,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Salaried',
     'Thane West'
   );
-  const customerId = Number(customerRes.lastInsertRowid);
-
-  const agent1Res = await insertUser.run(
+  await upsertUser.run(
     'Siddharth Verma',
     'agent@sabloanss.in',
     '9876543210',
@@ -66,9 +69,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Self-Employed',
     'Mumbai'
   );
-  const agent1Id = Number(agent1Res.lastInsertRowid);
-
-  const agent2Res = await insertUser.run(
+  await upsertUser.run(
     'Neha Kulkarni',
     'neha.partner@sabloanss.in',
     '9819002211',
@@ -81,9 +82,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Self-Employed',
     'Pune'
   );
-  const agent2Id = Number(agent2Res.lastInsertRowid);
-
-  const pendingAgentRes = await insertUser.run(
+  await upsertUser.run(
     'Karan Malhotra',
     'pending.agent@sabloanss.in',
     '9765432109',
@@ -96,9 +95,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Self-Employed',
     'Nashik'
   );
-  const pendingAgentId = Number(pendingAgentRes.lastInsertRowid);
-
-  const rejectedAgentRes = await insertUser.run(
+  await upsertUser.run(
     'Vikash Dubey',
     'rejected.agent@sabloanss.in',
     '9123456780',
@@ -111,9 +108,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Self-Employed',
     'Surat'
   );
-  const rejectedAgentId = Number(rejectedAgentRes.lastInsertRowid);
-
-  const agentAdminRes = await insertUser.run(
+  await upsertUser.run(
     'Ananya Rao (Agent Ops)',
     'agentadmin@sabloanss.in',
     '9773848168',
@@ -126,9 +121,7 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Admin',
     'Thane West'
   );
-  const agentAdminId = Number(agentAdminRes.lastInsertRowid);
-
-  await insertUser.run(
+  await upsertUser.run(
     'Devendra Naik (Content Admin)',
     'contentadmin@sabloanss.in',
     '9773848169',
@@ -141,6 +134,28 @@ async function seedDatabase(db, { forceReset = false } = {}) {
     'Admin',
     'Thane West'
   );
+
+  // Re-check in case a parallel cold-start worker already completed seeding
+  if (!forceReset) {
+    const postCheck = await db.prepare('SELECT COUNT(*) AS cnt FROM loan_categories').get();
+    if (Number(postCheck?.cnt || 0) > 0) {
+      return { seeded: false, reason: 'Database seeded concurrently by sibling worker.' };
+    }
+  }
+
+  const getUserIdByEmail = async (email) => {
+    const row = await db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    return Number(row?.id || 0);
+  };
+
+  const [customerId, agent1Id, agent2Id, pendingAgentId, rejectedAgentId, agentAdminId] = await Promise.all([
+    getUserIdByEmail('customer@sabloanss.in'),
+    getUserIdByEmail('agent@sabloanss.in'),
+    getUserIdByEmail('neha.partner@sabloanss.in'),
+    getUserIdByEmail('pending.agent@sabloanss.in'),
+    getUserIdByEmail('rejected.agent@sabloanss.in'),
+    getUserIdByEmail('agentadmin@sabloanss.in'),
+  ]);
 
   const nowIso = new Date().toISOString();
   const statements = [];
