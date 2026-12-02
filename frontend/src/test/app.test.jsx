@@ -13,9 +13,17 @@ import { AdminLoginPage } from '../pages/AdminLoginPage';
 
 beforeEach(() => {
   window.scrollTo = vi.fn();
-  global.fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    text: async () => JSON.stringify({ success: true, data: [] }),
+  global.fetch = vi.fn().mockImplementation(async (url) => {
+    if (String(url).includes('/auth-config')) {
+      return {
+        ok: true,
+        text: async () => JSON.stringify({ success: true, data: { otpSandboxEnabled: true, googleSandboxEnabled: false } }),
+      };
+    }
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ success: true, data: [] }),
+    };
   });
 });
 
@@ -76,7 +84,7 @@ describe('EMI calculation & UI components', () => {
     expect(document.documentElement.dir).toBe('rtl');
   });
 
-  it('renders Customer Login OTP & Registration tabs cleanly', () => {
+  it('renders Customer Login OTP & Registration tabs cleanly', async () => {
     render(
       <LanguageProvider>
         <AuthProvider>
@@ -88,7 +96,7 @@ describe('EMI calculation & UI components', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /6-Digit OTP/i }));
-    expect(screen.getByRole('button', { name: /Send 6-Digit OTP/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Send 6-Digit OTP/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
     expect(screen.getByRole('button', { name: /Create Customer Account/i })).toBeInTheDocument();
